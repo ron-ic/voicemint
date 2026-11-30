@@ -1,0 +1,14 @@
+{
+  "name": "voice-expense-tracker",
+  "version": "1.0.0",
+  "description": "Voice-first expense tracker for cash, UPI, and card expenses in English, Hindi, and Hinglish.",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.7.0",
+    "express": "^4.21.2"
+  }
+}

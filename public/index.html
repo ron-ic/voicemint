@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>VoiceMint — Voice Expense Tracker</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-row">
+        <div class="brand">
+          <span class="brand-badge" aria-hidden="true">₹</span>
+          <div>
+            <h1 class="app-title">VoiceMint</h1>
+            <p class="app-subtitle">Tap, speak, check &amp; save</p>
+          </div>
+        </div>
+      </div>
+      <div id="ai-status-note" class="ai-note hidden" role="status">
+        AI key not set, using basic parsing.
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- HOME VIEW -->
+      <section id="view-home" class="view active" aria-labelledby="nav-home">
+        <div class="card mic-card">
+          <div class="lang-section">
+            <span class="field-label">Speak in</span>
+            <div class="lang-toggle" role="group" aria-label="Speech language">
+              <button type="button" class="lang-btn active" data-lang="en-IN" id="lang-en">
+                English (en-IN)
+              </button>
+              <button type="button" class="lang-btn" data-lang="hi-IN" id="lang-hi">
+                हिन्दी (hi-IN)
+              </button>
+            </div>
+          </div>
+
+          <div class="mic-stage">
+            <button
+              type="button"
+              id="mic-btn"
+              class="mic-btn"
+              aria-label="Tap to speak expense"
+            >
+              <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+                <path d="M5 10a7 7 0 0 0 14 0"></path>
+                <line x1="12" y1="17" x2="12" y2="22"></line>
+                <line x1="8" y1="22" x2="16" y2="22"></line>
+              </svg>
+              <span id="mic-btn-label" class="mic-btn-label">Tap to Speak</span>
+            </button>
+            <p id="mic-helper-text" class="mic-helper">
+              Try: "Paid 60 rupees in cash for a roll at the college canteen"
+            </p>
+          </div>
+
+          <div id="speech-banner" class="banner hidden" role="alert"></div>
+
+          <div class="type-box">
+            <label for="expense-text-input" class="field-label">
+              Or type what you spent
+            </label>
+            <textarea
+              id="expense-text-input"
+              class="big-textarea"
+              rows="2"
+              placeholder="e.g. sixty rupees ka auto liya UPI se"
+            ></textarea>
+            <button type="button" id="parse-text-btn" class="btn btn-secondary btn-full">
+              Check Expense
+            </button>
+          </div>
+        </div>
+
+        <!-- CONFIRMATION CARD -->
+        <section id="confirm-card" class="card confirm-card hidden" aria-live="polite">
+          <div class="confirm-header">
+            <h2>Check &amp; Save Expense</h2>
+            <span id="confirm-mode-badge" class="pill pill-muted">Basic parser</span>
+          </div>
+
+          <p id="confirm-raw-text" class="raw-quote"></p>
+          <div id="confirm-alert" class="banner banner-warn hidden" role="alert"></div>
+
+          <form id="confirm-form" class="expense-form" novalidate>
+            <div class="form-group">
+              <label for="confirm-amount" class="field-label">Amount (₹)</label>
+              <input
+                type="number"
+                id="confirm-amount"
+                class="big-input amount-input"
+                inputmode="decimal"
+                step="any"
+                min="0"
+                placeholder="Enter amount (e.g. 60)"
+                required
+              >
+            </div>
+
+            <div class="form-group">
+              <span class="field-label">Paid by</span>
+              <div class="payment-pills" role="group" aria-label="Payment method">
+                <button type="button" class="pay-pill" data-method="cash">Cash</button>
+                <button type="button" class="pay-pill" data-method="UPI">UPI</button>
+                <button type="button" class="pay-pill" data-method="card">Card</button>
+              </div>
+              <input type="hidden" id="confirm-payment" value="cash">
+            </div>
+
+            <div class="form-group">
+              <label for="confirm-category" class="field-label">Category</label>
+              <select id="confirm-category" class="big-select"></select>
+              <p id="category-hint" class="field-hint hidden">
+                Not sure about the category — picked "Other". You can choose one above.
+              </p>
+            </div>
+
+            <div class="form-group">
+              <label for="confirm-description" class="field-label">What did you buy?</label>
+              <input
+                type="text"
+                id="confirm-description"
+                class="big-input"
+                placeholder="e.g. Roll at college canteen"
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="confirm-date" class="field-label">Date</label>
+              <input type="date" id="confirm-date" class="big-input" required>
+            </div>
+
+            <div class="confirm-actions">
+              <button type="submit" id="confirm-save-btn" class="btn btn-primary btn-lg">
+                Save
+              </button>
+              <button type="button" id="confirm-edit-btn" class="btn btn-outline btn-lg">
+                Edit
+              </button>
+              <button type="button" id="confirm-cancel-btn" class="btn btn-danger-soft btn-lg">
+                Cancel
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <div id="home-toast" class="toast hidden" role="status"></div>
+      </section>
+
+      <!-- EXPENSES LIST VIEW -->
+      <section id="view-expenses" class="view" aria-labelledby="nav-expenses">
+        <div class="section-head">
+          <h2>Saved Expenses</h2>
+          <span id="expenses-count" class="pill pill-muted">0 items</span>
+        </div>
+
+        <div id="expenses-list" class="expenses-list"></div>
+      </section>
+
+      <!-- DASHBOARD VIEW -->
+      <section id="view-dashboard" class="view" aria-labelledby="nav-dashboard">
+        <div class="section-head">
+          <h2>Spending Summary</h2>
+          <span id="dashboard-month-label" class="pill pill-muted">This Month</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="card kpi-card">
+            <span class="kpi-label">Today's Total</span>
+            <strong id="kpi-today" class="kpi-value">₹0</strong>
+            <span id="kpi-today-count" class="kpi-sub">0 expenses</span>
+          </div>
+          <div class="card kpi-card kpi-highlight">
+            <span class="kpi-label">This Month</span>
+            <strong id="kpi-month" class="kpi-value">₹0</strong>
+            <span id="kpi-month-count" class="kpi-sub">0 expenses</span>
+          </div>
+        </div>
+
+        <div class="card chart-card">
+          <h3>By Payment Method (This Month)</h3>
+          <div id="payment-split-container"></div>
+        </div>
+
+        <div class="card chart-card">
+          <h3>By Category (This Month)</h3>
+          <div id="category-chart-container"></div>
+        </div>
+
+        <div class="card chart-card">
+          <h3>Last 7 Days</h3>
+          <div id="daily-chart-container"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button type="button" id="nav-home" class="nav-btn active" data-view="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+          <path d="M5 10a7 7 0 0 0 14 0"></path>
+          <line x1="12" y1="17" x2="12" y2="22"></line>
+        </svg>
+        <span>Speak</span>
+      </button>
+      <button type="button" id="nav-expenses" class="nav-btn" data-view="expenses">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <line x1="8" y1="6" x2="21" y2="6"></line>
+          <line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <circle cx="4" cy="6" r="1"></circle>
+          <circle cx="4" cy="12" r="1"></circle>
+          <circle cx="4" cy="18" r="1"></circle>
+        </svg>
+        <span>Expenses</span>
+      </button>
+      <button type="button" id="nav-dashboard" class="nav-btn" data-view="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+        <span>Dashboard</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- EDIT EXPENSE MODAL -->
+  <div id="edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div class="modal-card">
+      <h2 id="edit-modal-title">Edit Expense</h2>
+      <form id="edit-form" class="expense-form" novalidate>
+        <input type="hidden" id="edit-id">
+        <div class="form-group">
+          <label for="edit-amount" class="field-label">Amount (₹)</label>
+          <input type="number" id="edit-amount" class="big-input amount-input" step="any" min="0" required>
+        </div>
+        <div class="form-group">
+          <span class="field-label">Paid by</span>
+          <div class="payment-pills" id="edit-payment-pills">
+            <button type="button" class="pay-pill" data-method="cash">Cash</button>
+            <button type="button" class="pay-pill" data-method="UPI">UPI</button>
+            <button type="button" class="pay-pill" data-method="card">Card</button>
+          </div>
+          <input type="hidden" id="edit-payment" value="cash">
+        </div>
+        <div class="form-group">
+          <label for="edit-category" class="field-label">Category</label>
+          <select id="edit-category" class="big-select"></select>
+        </div>
+        <div class="form-group">
+          <label for="edit-description" class="field-label">What did you buy?</label>
+          <input type="text" id="edit-description" class="big-input">
+        </div>
+        <div class="form-group">
+          <label for="edit-date" class="field-label">Date</label>
+          <input type="date" id="edit-date" class="big-input" required>
+        </div>
+        <div id="edit-error" class="banner banner-warn hidden"></div>
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary btn-lg">Save Changes</button>
+          <button type="button" id="edit-cancel-btn" class="btn btn-outline btn-lg">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
